@@ -88,8 +88,6 @@ async function handlePatch(
     return apiError("No fields to update", "VALIDATION_ERROR", 422);
   }
 
-  updates.updated_at = new Date().toISOString();
-
   const { data, error } = await db
     .from("articles")
     .update(updates)

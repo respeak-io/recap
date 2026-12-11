@@ -27,7 +27,7 @@ Returns all projects in the org.
 **Response:**
 ```json
 [
-  { "id": "uuid", "name": "My Docs", "slug": "my-docs", "subtitle": "Welcome to the docs.", "translations": { "de": { "name": "Meine Doku", "subtitle": "Willkommen" } }, "is_public": true }
+  { "id": "uuid", "name": "My Docs", "slug": "my-docs", "subtitle": "Welcome to the docs.", "translations": { "de": { "name": "Meine Doku", "subtitle": "Willkommen" } }, "website_url": "https://example.com", "is_public": true }
 ]
 ```
 
@@ -47,6 +47,7 @@ Returns project with full chapter and article tree.
   "slug": "my-docs",
   "subtitle": "Welcome to the docs.",
   "translations": { "de": { "name": "Meine Doku", "subtitle": "Willkommen" } },
+  "website_url": "https://example.com",
   "chapters": [
     {
       "id": "uuid",
@@ -75,7 +76,9 @@ Returns project with full chapter and article tree.
 PATCH /api/v1/projects/:slug
 ```
 
-**Body:** Any subset of `{ name, subtitle, translations }`.
+**Body:** Any subset of `{ name, subtitle, translations, website_url }`.
+
+- `website_url` — optional link to the product website, shown in the sidebar and footer of every docs page and at the top of `llms.txt`. Must be an `http://` or `https://` URL, otherwise `422`. `null` or `""` removes the link.
 
 ```json
 {
@@ -83,7 +86,8 @@ PATCH /api/v1/projects/:slug
   "subtitle": "Updated subtitle",
   "translations": {
     "de": { "name": "Neuer Name", "subtitle": "Neuer Untertitel" }
-  }
+  },
+  "website_url": "https://example.com"
 }
 ```
 
@@ -256,7 +260,7 @@ PUT /api/v1/projects/:slug/sync
 
 Send the full desired doc structure. The API diffs against the current state: creates new chapters/articles, updates existing ones (matched by slug), and deletes anything not in the payload.
 
-Optionally include `name`, `subtitle`, and/or `translations` at the top level to update the project itself.
+Optionally include `name`, `subtitle`, `translations`, and/or `website_url` at the top level to update the project itself. Omitted fields keep their stored value.
 
 **Body:**
 ```json
@@ -264,6 +268,7 @@ Optionally include `name`, `subtitle`, and/or `translations` at the top level to
   "name": "My Docs",
   "subtitle": "Welcome to the docs.",
   "translations": { "de": { "name": "Meine Doku", "subtitle": "Willkommen" } },
+  "website_url": "https://example.com",
   "chapters": [
     {
       "title": "Getting Started",
@@ -318,9 +323,11 @@ Optionally include `name`, `subtitle`, and/or `translations` at the top level to
 ```json
 {
   "chapters": { "created": 1, "updated": 2, "deleted": 0 },
-  "articles": { "created": 3, "updated": 5, "deleted": 1 }
+  "articles": { "created": 3, "updated": 5, "unchanged": 12, "deleted": 1 }
 }
 ```
+
+Articles that already match the payload are not written and count as `unchanged`. An article's `updated_at` moves only when its title, description, content, video or status changes; the sitemap uses it as `lastmod`.
 
 ## Media
 

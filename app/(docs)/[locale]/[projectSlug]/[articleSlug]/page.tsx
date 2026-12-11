@@ -3,12 +3,14 @@ import { extractHeadings } from "@/lib/extract-headings";
 import { Toc } from "@/components/docs/toc";
 import { DocsBreadcrumb } from "@/components/docs/docs-breadcrumb";
 import { AnalyticsTracker } from "@/components/docs/analytics-tracker";
+import { JsonLd } from "@/components/docs/json-ld";
 import { ChapterPage } from "@/components/docs/chapter-page";
 import { PageNav } from "@/components/docs/page-nav";
 import { notFound, redirect } from "next/navigation";
 import { ArticleWithVideo } from "./article-with-video";
 import { buildAlternates, projectDefaultLocale } from "@/lib/docs-locale";
 import { getDocsArticle, getDocsChapter, getDocsProject, type DocsProject } from "@/lib/docs/data";
+import { articleJsonLd, chapterJsonLd } from "@/lib/docs/json-ld";
 import { buildNavList, findPrevNext, getProjectName } from "@/lib/docs/project";
 import { resolveDocsVideoUrls } from "@/lib/docs/videos";
 
@@ -95,6 +97,7 @@ export default async function ArticleOrChapterPage({ params }: { params: Params 
 
       return (
         <div className="flex gap-8">
+          <JsonLd data={articleJsonLd(project, article)} />
           <article className="flex-1 max-w-[720px] mx-auto px-8 py-12 min-w-0">
             <DocsBreadcrumb
               projectName={projectName}
@@ -155,17 +158,20 @@ export default async function ArticleOrChapterPage({ params }: { params: Params 
   });
 
   return (
-    <ChapterPage
-      projectName={projectName}
-      projectSlug={projectSlug}
-      locale={locale}
-      chapterTitle={chapterTitle}
-      chapterDescription={chapterDescription}
-      contentJson={chapterContentJson}
-      articles={articles}
-      prev={prev}
-      next={next}
-      videoUrls={chapterVideoUrls}
-    />
+    <>
+      <JsonLd data={chapterJsonLd(project, locale, { name: chapterTitle, slug: chapter.slug })} />
+      <ChapterPage
+        projectName={projectName}
+        projectSlug={projectSlug}
+        locale={locale}
+        chapterTitle={chapterTitle}
+        chapterDescription={chapterDescription}
+        contentJson={chapterContentJson}
+        articles={articles}
+        prev={prev}
+        next={next}
+        videoUrls={chapterVideoUrls}
+      />
+    </>
   );
 }

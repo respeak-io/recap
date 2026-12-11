@@ -21,6 +21,7 @@ import {
 import { Menu, ChevronRight, Search } from "lucide-react";
 import { SearchDialog } from "./search-dialog";
 import { ThemeToggle } from "./theme-toggle";
+import { WebsiteLink } from "./website-link";
 import { getLanguageLabel, getLanguageFlag } from "@/lib/languages";
 
 interface Chapter {
@@ -48,6 +49,7 @@ interface SidebarProps {
   languages: string[];
   logoUrl?: string | null;
   translations?: Record<string, { name?: string }> | null;
+  websiteUrl?: string | null;
 }
 
 function DocsSidebarContent({
@@ -59,6 +61,7 @@ function DocsSidebarContent({
   languages,
   logoUrl,
   translations,
+  websiteUrl,
 }: SidebarProps) {
   const pathname = usePathname();
   const currentLang = locale;
@@ -150,6 +153,14 @@ function DocsSidebarContent({
             resolvedProjectName
           )}
         </Link>
+        {websiteUrl && (
+          <WebsiteLink
+            href={websiteUrl}
+            projectName={resolvedProjectName}
+            locale={locale}
+            className="text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:underline"
+          />
+        )}
         <SearchDialog projectId={projectId} projectSlug={projectSlug} locale={locale} />
       </div>
 

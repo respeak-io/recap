@@ -21,7 +21,8 @@ export interface UploadResult {
 
 export interface SyncStats {
   chapters: { created: number; updated: number; deleted: number };
-  articles: { created: number; updated: number; deleted: number };
+  /** `unchanged` is missing on servers older than 2026-12. */
+  articles: { created: number; updated: number; unchanged?: number; deleted: number };
 }
 
 export interface RemoteArticleSummary {
@@ -55,6 +56,7 @@ export interface RemoteProject {
   name: string;
   slug: string;
   subtitle: string;
+  website_url?: string | null;
   // Nullable on a freshly-created project — callers MUST guard against null.
   translations: Record<string, { name?: string; subtitle?: string }> | null;
   is_public: boolean;

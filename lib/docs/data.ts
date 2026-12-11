@@ -48,12 +48,22 @@ export interface DocsProject {
   subtitle: string | null;
   translations: Translations<{ name?: string; subtitle?: string }>;
   theme: Record<string, unknown> | null;
+  website_url: string | null;
   /** Chapters sorted by `order`. */
   chapters: DocsChapterSummary[];
   /** Locales with at least one published article (including chapterless ones). */
   locales: string[];
   /** Published `slug -> locales[]` for every article, used for hreflang and locale redirects. */
   articleLocales: Record<string, string[]>;
+}
+
+export interface PublicDocsProject {
+  name: string;
+  slug: string;
+  subtitle: string | null;
+  translations: Translations<{ name?: string; subtitle?: string }>;
+  /** Locales with published articles in a chapter, i.e. those with an `llms.txt`. */
+  locales: string[];
 }
 
 export interface DocsArticle {
@@ -63,6 +73,7 @@ export interface DocsArticle {
   slug: string;
   language: string;
   video_id: string | null;
+  updated_at: string;
   content_json: Record<string, unknown>;
   chapter: {
     title: string;
@@ -115,7 +126,7 @@ const fetchDocsProject = unstable_cache(
     const { data, error } = await supabase
       .from("projects")
       .select(
-        'id, name, slug, subtitle, translations, theme, ' +
+        'id, name, slug, subtitle, translations, theme, website_url, ' +
           'chapters(id, title, slug, description, order, "group", translations, ' +
           'articles(id, title, description, slug, language, status, "order")), ' +
           "all_articles:articles(slug, language, status)",
@@ -174,6 +185,7 @@ const fetchDocsProject = unstable_cache(
       subtitle: row.subtitle ?? null,
       translations: row.translations ?? null,
       theme: row.theme ?? null,
+      website_url: row.website_url ?? null,
       chapters,
       locales: [...locales],
       articleLocales,
@@ -183,12 +195,45 @@ const fetchDocsProject = unstable_cache(
   cacheOptions,
 );
 
+const fetchPublicDocsProjects = unstable_cache(
+  async (): Promise<PublicDocsProject[]> => {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("projects")
+      .select("name, slug, subtitle, translations, chapters(articles(language, status))")
+      .eq("is_public", true)
+      .order("created_at", { ascending: true });
+
+    if (error) throw new Error(`public docs projects lookup failed: ${error.message}`);
+
+    const projects = new Map<string, PublicDocsProject>();
+    for (const row of data ?? []) {
+      // Same rule as the docs pages: the oldest project keeps a shared slug.
+      if (projects.has(row.slug)) continue;
+      const articles = row.chapters.flatMap((ch) => ch.articles);
+      const locales = new Set(
+        articles.filter((a) => a.status === "published" && isLocale(a.language)).map((a) => a.language),
+      );
+      projects.set(row.slug, {
+        name: row.name,
+        slug: row.slug,
+        subtitle: row.subtitle ?? null,
+        translations: row.translations ?? null,
+        locales: [...locales].sort(),
+      });
+    }
+    return [...projects.values()].filter((p) => p.locales.length > 0);
+  },
+  ["docs-public-projects"],
+  cacheOptions,
+);
+
 const fetchDocsArticle = unstable_cache(
   async (projectId: string, slug: string, language: string): Promise<DocsArticle | null> => {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("articles")
-      .select("id, title, description, slug, language, video_id, content_json, chapters(title, slug, translations)")
+      .select("id, title, description, slug, language, video_id, updated_at, content_json, chapters(title, slug, translations)")
       .eq("project_id", projectId)
       .eq("slug", slug)
       .eq("language", language)
@@ -209,6 +254,7 @@ const fetchDocsArticle = unstable_cache(
       slug: row.slug,
       language: row.language,
       video_id: row.video_id ?? null,
+      updated_at: row.updated_at,
       content_json: row.content_json ?? { type: "doc", content: [] },
       chapter: ch
         ? {
@@ -244,6 +290,9 @@ const fetchDocsChapter = unstable_cache(
 
 /** Public project with its navigation tree (published articles only). */
 export const getDocsProject = cache((slug: string) => fetchDocsProject(slug));
+
+/** Every public project that has published articles in a chapter. */
+export const getPublicDocsProjects = cache(() => fetchPublicDocsProjects());
 
 /** A published article in one language, or `null`. */
 export const getDocsArticle = cache((projectId: string, slug: string, language: string) =>
