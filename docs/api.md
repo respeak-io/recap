@@ -323,9 +323,11 @@ Optionally include `name`, `subtitle`, `translations`, and/or `website_url` at t
 ```json
 {
   "chapters": { "created": 1, "updated": 2, "deleted": 0 },
-  "articles": { "created": 3, "updated": 5, "deleted": 1 }
+  "articles": { "created": 3, "updated": 5, "unchanged": 12, "deleted": 1 }
 }
 ```
+
+Articles that already match the payload are not written and count as `unchanged`. An article's `updated_at` moves only when its title, description, content, video or status changes; the sitemap uses it as `lastmod`.
 
 ## Media
 

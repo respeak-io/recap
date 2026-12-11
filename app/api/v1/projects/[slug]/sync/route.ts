@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { createServiceClient } from "@/lib/supabase/service";
 import { validateApiKey, apiError } from "@/lib/api-key-auth";
 import { resolveProject, toSlug } from "@/lib/api-v1-helpers";
@@ -33,6 +34,14 @@ interface SyncArticle {
 function orderError(order: unknown, path: string): Response | null {
   if (order === undefined || (Number.isInteger(order) && (order as number) >= 0)) return null;
   return apiError(`${path}: order must be a non-negative integer`, "VALIDATION_ERROR", 422);
+}
+
+/** True when every field of `update` already has that value in the stored row. */
+function isUnchanged(update: Record<string, unknown>, stored: Record<string, unknown>): boolean {
+  return Object.entries(update).every(([key, value]) =>
+    // Round trip like JSONB does, which drops undefined properties.
+    isDeepStrictEqual(JSON.parse(JSON.stringify(value)), stored[key])
+  );
 }
 
 function pickKeywords(
@@ -155,7 +164,7 @@ async function handlePut(
 
   const stats = {
     chapters: { created: 0, updated: 0, deleted: 0 },
-    articles: { created: 0, updated: 0, deleted: 0 },
+    articles: { created: 0, updated: 0, unchanged: 0, deleted: 0 },
   };
 
   // Fetch existing chapters and articles
@@ -167,7 +176,7 @@ async function handlePut(
 
   const { data: existingArticles, error: artFetchError } = await db
     .from("articles")
-    .select("id, slug, language, chapter_id, order")
+    .select("id, slug, language, chapter_id, order, title, description, content_json, content_text, status, keywords")
     .eq("project_id", project.id);
   if (artFetchError) return failed("fetching articles", artFetchError);
 
@@ -299,20 +308,22 @@ async function handlePut(
       const artOrder = articleOrder(art.order, ai, chapterId, existingArt?.chapter_id === chapterId);
 
       if (existingArt) {
-        const { error } = await db
-          .from("articles")
-          .update({
-            chapter_id: chapterId,
-            title: art.title,
-            description: art.description ?? "",
-            content_json: doc,
-            content_text: text,
-            status: art.status || "draft",
-            ...(artOrder !== undefined ? { order: artOrder } : {}),
-            updated_at: new Date().toISOString(),
-            ...(artKeywords !== undefined ? { keywords: artKeywords } : {}),
-          })
-          .eq("id", existingArt.id);
+        const update = {
+          chapter_id: chapterId,
+          title: art.title,
+          description: art.description ?? "",
+          content_json: doc,
+          content_text: text,
+          status: art.status || "draft",
+          ...(artOrder !== undefined ? { order: artOrder } : {}),
+          ...(artKeywords !== undefined ? { keywords: artKeywords } : {}),
+        };
+        if (isUnchanged(update, existingArt)) {
+          stats.articles.unchanged++;
+          continue;
+        }
+        // updated_at is set by the database when visible content changes.
+        const { error } = await db.from("articles").update(update).eq("id", existingArt.id);
         if (error) return failed(`updating article '${artSlug}' (${lang})`, error);
         stats.articles.updated++;
       } else {

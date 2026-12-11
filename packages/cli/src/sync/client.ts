@@ -21,7 +21,8 @@ export interface UploadResult {
 
 export interface SyncStats {
   chapters: { created: number; updated: number; deleted: number };
-  articles: { created: number; updated: number; deleted: number };
+  /** `unchanged` is missing on servers older than 2026-12. */
+  articles: { created: number; updated: number; unchanged?: number; deleted: number };
 }
 
 export interface RemoteArticleSummary {

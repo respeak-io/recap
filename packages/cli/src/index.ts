@@ -336,7 +336,8 @@ program
         `  chapters: +${stats.chapters.created} ~${stats.chapters.updated} -${stats.chapters.deleted}`
       );
       console.log(
-        `  articles: +${stats.articles.created} ~${stats.articles.updated} -${stats.articles.deleted}`
+        `  articles: +${stats.articles.created} ~${stats.articles.updated} -${stats.articles.deleted}` +
+          (stats.articles.unchanged !== undefined ? ` (${stats.articles.unchanged} unchanged)` : "")
       );
       console.log(
         `  images:   +${media.uploaded} uploaded, ${media.reused} unchanged, -${media.deleted} deleted`

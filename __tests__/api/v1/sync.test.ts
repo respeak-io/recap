@@ -550,7 +550,7 @@ describe("PUT /api/v1/projects/[slug]/sync", () => {
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.articles).toEqual({ created: 0, updated: 2, deleted: 0 });
+    expect(json.articles).toEqual({ created: 0, updated: 2, unchanged: 0, deleted: 0 });
     expect(json.chapters).toEqual({ created: 1, updated: 0, deleted: 1 });
     expect(artChain.insert).not.toHaveBeenCalled();
     expect(artChain.update).toHaveBeenCalledWith(
@@ -589,7 +589,7 @@ describe("PUT /api/v1/projects/[slug]/sync", () => {
       ],
     });
     const json = await res.json();
-    expect(json.articles).toEqual({ created: 0, updated: 1, deleted: 3 });
+    expect(json.articles).toEqual({ created: 0, updated: 1, unchanged: 0, deleted: 3 });
     expect(json.chapters.deleted).toBe(1);
   });
 
@@ -676,6 +676,44 @@ describe("PUT /api/v1/projects/[slug]/sync", () => {
     expect(supabaseMock.getChain("projects").update).toHaveBeenCalledWith({
       name: "Docs",
       website_url: "https://example.com",
+    });
+  });
+
+  describe("unchanged articles", () => {
+    // Keys in a different order than the converter emits them, as JSONB returns them.
+    const STORED = {
+      id: "art-1", slug: "one", language: "en", chapter_id: "ch-a", order: 0, title: "One",
+      description: "", content_json: { content: [], type: "doc" }, content_text: "plain text",
+      status: "published", keywords: ["a"],
+    };
+    const SENT = { slug: "one", title: "One", content: "x", status: "published" };
+
+    async function push(article: Record<string, unknown>) {
+      supabaseMock.setTable("projects", { data: null, error: null });
+      supabaseMock.setTable("chapters", { data: [{ id: "ch-a", slug: "a", order: 0 }] });
+      supabaseMock.setTable("articles", { data: [STORED] });
+      const res = await put({ chapters: [{ slug: "a", title: "A", articles: [article] }] });
+      return { stats: (await res.json()).articles, update: supabaseMock.getChain("articles").update };
+    }
+
+    it("are not written, so updated_at stays", async () => {
+      for (const article of [SENT, { ...SENT, keywords: ["A"], order: 0 }]) {
+        const { stats, update } = await push(article);
+        expect(update).not.toHaveBeenCalled();
+        expect(stats).toEqual({ created: 0, updated: 0, unchanged: 1, deleted: 0 });
+      }
+    });
+
+    it.each([
+      ["title", { title: "Two" }],
+      ["description", { description: "New" }],
+      ["status", { status: "draft" }],
+      ["order", { order: 3 }],
+      ["keywords", { keywords: [] }],
+    ])("are written when the %s changes, without setting updated_at", async (_, change) => {
+      const { stats, update } = await push({ ...SENT, ...change });
+      expect(stats).toMatchObject({ updated: 1, unchanged: 0 });
+      expect(update).toHaveBeenCalledWith(expect.not.objectContaining({ updated_at: expect.anything() }));
     });
   });
 
