@@ -133,7 +133,8 @@ Some things only have YouTube videos for docs. Recap fixes that:
 - **Corporate identity** — Custom logos, brand colors, fonts, and CSS overrides
 - **Product website link** — Set a project's `website_url` (dashboard, API or `sync.json`) and every docs page links to it in the sidebar and footer
 - **Analytics** — Page views, top articles, language breakdowns, search query tracking
-- **llms.txt** — Auto-generated machine-readable docs for AI coding tools
+- **llms.txt** — Auto-generated machine-readable docs for AI coding tools: `/llms.txt` lists all public projects, `/<locale>/<project>/llms.txt` and `llms-full.txt` cover one project
+- **Search engines** — Sitemap with `lastmod` and hreflang, and structured data (JSON-LD) on every docs page
 
 ### Tech Stack
 

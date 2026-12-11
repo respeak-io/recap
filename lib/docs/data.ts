@@ -57,6 +57,15 @@ export interface DocsProject {
   articleLocales: Record<string, string[]>;
 }
 
+export interface PublicDocsProject {
+  name: string;
+  slug: string;
+  subtitle: string | null;
+  translations: Translations<{ name?: string; subtitle?: string }>;
+  /** Locales with published articles in a chapter, i.e. those with an `llms.txt`. */
+  locales: string[];
+}
+
 export interface DocsArticle {
   id: string;
   title: string;
@@ -186,6 +195,39 @@ const fetchDocsProject = unstable_cache(
   cacheOptions,
 );
 
+const fetchPublicDocsProjects = unstable_cache(
+  async (): Promise<PublicDocsProject[]> => {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("projects")
+      .select("name, slug, subtitle, translations, chapters(articles(language, status))")
+      .eq("is_public", true)
+      .order("created_at", { ascending: true });
+
+    if (error) throw new Error(`public docs projects lookup failed: ${error.message}`);
+
+    const projects = new Map<string, PublicDocsProject>();
+    for (const row of data ?? []) {
+      // Same rule as the docs pages: the oldest project keeps a shared slug.
+      if (projects.has(row.slug)) continue;
+      const articles = row.chapters.flatMap((ch) => ch.articles);
+      const locales = new Set(
+        articles.filter((a) => a.status === "published" && isLocale(a.language)).map((a) => a.language),
+      );
+      projects.set(row.slug, {
+        name: row.name,
+        slug: row.slug,
+        subtitle: row.subtitle ?? null,
+        translations: row.translations ?? null,
+        locales: [...locales].sort(),
+      });
+    }
+    return [...projects.values()].filter((p) => p.locales.length > 0);
+  },
+  ["docs-public-projects"],
+  cacheOptions,
+);
+
 const fetchDocsArticle = unstable_cache(
   async (projectId: string, slug: string, language: string): Promise<DocsArticle | null> => {
     const supabase = createPublicClient();
@@ -248,6 +290,9 @@ const fetchDocsChapter = unstable_cache(
 
 /** Public project with its navigation tree (published articles only). */
 export const getDocsProject = cache((slug: string) => fetchDocsProject(slug));
+
+/** Every public project that has published articles in a chapter. */
+export const getPublicDocsProjects = cache(() => fetchPublicDocsProjects());
 
 /** A published article in one language, or `null`. */
 export const getDocsArticle = cache((projectId: string, slug: string, language: string) =>

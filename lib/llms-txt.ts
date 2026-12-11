@@ -1,9 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl, localizeDocsPath } from "@/lib/docs-locale";
+import { getPublicDocsProjects } from "@/lib/docs/data";
+import { getProjectName } from "@/lib/docs/project";
+import { getLanguageLabel } from "@/lib/languages";
 
 interface LlmsChapter {
   title: string;
-  articles: { title: string; slug: string; content_text: string }[];
+  articles: { title: string; slug: string; description: string | null; content_text: string }[];
+}
+
+interface LlmsData {
+  name: string;
+  subtitle: string | null;
+  websiteUrl: string | null;
+  chapters: LlmsChapter[];
 }
 
 interface RawChapter {
@@ -15,29 +25,36 @@ interface RawChapter {
     status: string;
     title: string;
     slug: string;
+    description: string | null;
     content_text: string;
     order: number;
   }[];
 }
 
-async function fetchLlmsData(
-  projectSlug: string,
-  locale: string,
-): Promise<{ name: string; websiteUrl: string | null; chapters: LlmsChapter[] } | null> {
+async function fetchLlmsData(projectSlug: string, locale: string): Promise<LlmsData | null> {
   const supabase = await createClient();
 
   const { data: project } = await supabase
     .from("projects")
     .select(
-      "*, chapters(*, articles(id, title, slug, language, status, content_text, \"order\"))"
+      'name, subtitle, translations, website_url, chapters(title, "order", translations, ' +
+        'articles(title, slug, description, language, status, content_text, "order"))'
     )
     .eq("slug", projectSlug)
     .eq("is_public", true)
-    .single();
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle<{
+      name: string;
+      subtitle: string | null;
+      translations: Record<string, { name?: string; subtitle?: string }> | null;
+      website_url: string | null;
+      chapters: RawChapter[];
+    }>();
 
   if (!project) return null;
 
-  const chapters = (project.chapters as RawChapter[])
+  const chapters = project.chapters
     .sort((a, b) => a.order - b.order)
     .map((ch) => ({
       title: ch.translations?.[locale]?.title ?? ch.title,
@@ -49,7 +66,28 @@ async function fetchLlmsData(
 
   if (chapters.length === 0) return null;
 
-  return { name: project.name, websiteUrl: project.website_url ?? null, chapters };
+  return {
+    name: getProjectName(project, locale),
+    subtitle: project.translations?.[locale]?.subtitle || project.subtitle,
+    websiteUrl: project.website_url,
+    chapters,
+  };
+}
+
+/** Single-line text, cut at a word boundary. */
+export function excerpt(text: string, max = 120): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max);
+  // Without a space (e.g. Japanese, Chinese) there is no boundary to cut at.
+  const end = line[max] === " " ? max : cut.lastIndexOf(" ");
+  return `${(end > 0 ? cut.slice(0, end) : cut).trimEnd()}…`;
+}
+
+function header(data: LlmsData, fallbackSummary: string): string[] {
+  const lines = [`# ${data.name}\n`, `> ${data.subtitle || fallbackSummary}\n`];
+  if (data.websiteUrl) lines.push(`Website: ${data.websiteUrl}\n`);
+  return lines;
 }
 
 export async function generateLlmsTxt(projectSlug: string, locale: string) {
@@ -57,19 +95,14 @@ export async function generateLlmsTxt(projectSlug: string, locale: string) {
   if (!data) return null;
 
   const siteUrl = getSiteUrl();
-  const lines = [`# ${data.name}\n`];
-  lines.push(
-    `> Documentation for ${data.name}, optimized for LLM consumption.\n`
-  );
-  if (data.websiteUrl) lines.push(`Website: ${data.websiteUrl}\n`);
+  const lines = header(data, `Documentation for ${data.name}, optimized for LLM consumption.`);
 
   for (const chapter of data.chapters) {
     lines.push(`## ${chapter.title}`);
     for (const article of chapter.articles) {
       const url = `${siteUrl}${localizeDocsPath(locale, `${projectSlug}/${article.slug}`)}`;
-      lines.push(
-        `- [${article.title}](${url}): ${article.content_text.slice(0, 120)}`
-      );
+      const summary = article.description || excerpt(article.content_text);
+      lines.push(`- [${article.title}](${url})${summary ? `: ${summary}` : ""}`);
     }
     lines.push("");
   }
@@ -81,11 +114,7 @@ export async function generateLlmsFullTxt(projectSlug: string, locale: string) {
   const data = await fetchLlmsData(projectSlug, locale);
   if (!data) return null;
 
-  const lines = [`# ${data.name}\n`];
-  lines.push(
-    `> Complete documentation for ${data.name}.\n`
-  );
-  if (data.websiteUrl) lines.push(`Website: ${data.websiteUrl}\n`);
+  const lines = header(data, `Complete documentation for ${data.name}.`);
 
   for (const chapter of data.chapters) {
     lines.push(`## ${chapter.title}\n`);
@@ -94,6 +123,30 @@ export async function generateLlmsFullTxt(projectSlug: string, locale: string) {
       lines.push(article.content_text);
       lines.push("");
     }
+  }
+
+  return lines.join("\n");
+}
+
+/** Site-wide index: every public project with its llms.txt per published locale. */
+export async function generateRootLlmsTxt() {
+  const siteUrl = getSiteUrl();
+  const lines = [
+    `# ${new URL(siteUrl).host}\n`,
+    "> Public documentation projects on this site. Each link is the index of one project in one language.\n",
+  ];
+
+  for (const project of await getPublicDocsProjects()) {
+    lines.push(`## ${project.name}\n`);
+    if (project.subtitle) lines.push(`${project.subtitle}\n`);
+    for (const locale of project.locales) {
+      const url = `${siteUrl}${localizeDocsPath(locale, `${project.slug}/llms.txt`)}`;
+      const subtitle = project.translations?.[locale]?.subtitle;
+      lines.push(
+        `- [${getProjectName(project, locale)} (${getLanguageLabel(locale)})](${url})${subtitle ? `: ${subtitle}` : ""}`
+      );
+    }
+    lines.push("");
   }
 
   return lines.join("\n");
