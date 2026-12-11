@@ -23,7 +23,7 @@ interface RawChapter {
 async function fetchLlmsData(
   projectSlug: string,
   locale: string,
-): Promise<{ name: string; chapters: LlmsChapter[] } | null> {
+): Promise<{ name: string; websiteUrl: string | null; chapters: LlmsChapter[] } | null> {
   const supabase = await createClient();
 
   const { data: project } = await supabase
@@ -49,7 +49,7 @@ async function fetchLlmsData(
 
   if (chapters.length === 0) return null;
 
-  return { name: project.name, chapters };
+  return { name: project.name, websiteUrl: project.website_url ?? null, chapters };
 }
 
 export async function generateLlmsTxt(projectSlug: string, locale: string) {
@@ -61,6 +61,7 @@ export async function generateLlmsTxt(projectSlug: string, locale: string) {
   lines.push(
     `> Documentation for ${data.name}, optimized for LLM consumption.\n`
   );
+  if (data.websiteUrl) lines.push(`Website: ${data.websiteUrl}\n`);
 
   for (const chapter of data.chapters) {
     lines.push(`## ${chapter.title}`);
@@ -84,6 +85,7 @@ export async function generateLlmsFullTxt(projectSlug: string, locale: string) {
   lines.push(
     `> Complete documentation for ${data.name}.\n`
   );
+  if (data.websiteUrl) lines.push(`Website: ${data.websiteUrl}\n`);
 
   for (const chapter of data.chapters) {
     lines.push(`## ${chapter.title}\n`);

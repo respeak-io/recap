@@ -15,7 +15,7 @@ export default async function SettingsPage({
 
   const { data: project } = await supabase
     .from("projects")
-    .select("id, name, slug, subtitle, translations, theme, chapters(articles(language, status))")
+    .select("id, name, slug, subtitle, translations, theme, website_url, chapters(articles(language, status))")
     .eq("slug", slug)
     .single();
 
@@ -65,6 +65,7 @@ export default async function SettingsPage({
             subtitle={project.subtitle ?? ""}
             translations={(project.translations as Record<string, { name?: string; subtitle?: string }>) ?? {}}
             languages={languages}
+            websiteUrl={project.website_url ?? ""}
           />
         </div>
 

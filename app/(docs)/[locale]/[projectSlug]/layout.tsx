@@ -1,4 +1,5 @@
 import { Sidebar } from "@/components/docs/sidebar";
+import { WebsiteLink } from "@/components/docs/website-link";
 import { DocsThemeProvider } from "@/components/docs/theme-provider";
 import { resolveTheme } from "@/lib/theme";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -73,12 +74,22 @@ export default async function DocsLayout({
           languages={languages}
           logoUrl={logoUrl}
           translations={project.translations}
+          websiteUrl={project.website_url}
         />
         <div className="flex-1 min-w-0">
           {children}
-          {!theme.hide_powered_by && (
+          {(project.website_url || !theme.hide_powered_by) && (
             <footer className="border-t px-8 py-4 text-xs text-muted-foreground text-center">
-              Powered by Recap
+              {project.website_url && (
+                <WebsiteLink
+                  href={project.website_url}
+                  projectName={getProjectName(project, locale)}
+                  locale={locale}
+                  className="underline underline-offset-4 hover:text-foreground"
+                />
+              )}
+              {project.website_url && !theme.hide_powered_by && " · "}
+              {!theme.hide_powered_by && "Powered by Recap"}
             </footer>
           )}
         </div>

@@ -656,6 +656,29 @@ describe("PUT /api/v1/projects/[slug]/sync", () => {
 
   // --- Order ---
 
+  it("writes website_url, and rejects a javascript: URL before writing anything", async () => {
+    supabaseMock.setTable("chapters", { data: [] });
+    supabaseMock.setTable("articles", { data: [] });
+    supabaseMock.setTable("projects", { data: null, error: null });
+    const put = (website_url: string) =>
+      PUT(
+        makeRequest("http://localhost/api/v1/projects/docs/sync", {
+          method: "PUT",
+          body: { name: "Docs", website_url, chapters: [] },
+          headers: { Authorization: "Bearer rd_key" },
+        }),
+        { params: Promise.resolve({ slug: "docs" }) }
+      );
+
+    expect((await put("javascript:alert(1)")).status).toBe(422);
+    expect(supabaseMock.getChain("projects").update).not.toHaveBeenCalled();
+    expect((await put("https://example.com")).status).toBe(200);
+    expect(supabaseMock.getChain("projects").update).toHaveBeenCalledWith({
+      name: "Docs",
+      website_url: "https://example.com",
+    });
+  });
+
   describe("order", () => {
     const CHAPTERS = [
       { id: "ch-a", slug: "a", order: 0 },

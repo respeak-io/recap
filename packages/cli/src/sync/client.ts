@@ -55,6 +55,7 @@ export interface RemoteProject {
   name: string;
   slug: string;
   subtitle: string;
+  website_url?: string | null;
   // Nullable on a freshly-created project — callers MUST guard against null.
   translations: Record<string, { name?: string; subtitle?: string }> | null;
   is_public: boolean;

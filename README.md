@@ -131,6 +131,7 @@ Some things only have YouTube videos for docs. Recap fixes that:
 - **Mintlify-style docs site** — Three-column layout with sidebar navigation, search, and language switching
 - **Multi-language support** — Generate in English, translate to 7+ languages
 - **Corporate identity** — Custom logos, brand colors, fonts, and CSS overrides
+- **Product website link** — Set a project's `website_url` (dashboard, API or `sync.json`) and every docs page links to it in the sidebar and footer
 - **Analytics** — Page views, top articles, language breakdowns, search query tracking
 - **llms.txt** — Auto-generated machine-readable docs for AI coding tools
 

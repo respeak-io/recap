@@ -78,6 +78,7 @@ the client knows the source file tree.
   "name": "Respeak Dialog Platform",
   "subtitle": "…",
   "translations": { "de": { "name": "…", "subtitle": "…" } },
+  "website_url": "https://example.com", // optional; linked from every docs page
   "chapters": [
     {
       "slug": "getting-started",
@@ -107,6 +108,8 @@ the client knows the source file tree.
 
 Notes:
 
+- `website_url` accepts http(s) URLs only. Omitting it keeps the stored value (it
+  can also be set in the dashboard); `""` removes the link.
 - The default-language (`en`) chapter `content` is sent **inline** and persisted
   directly by the sync endpoint. Other languages go to `translations.<lang>.content`.
 - `translations` is chapter-level (sidebar title/group/description + intro);

@@ -23,6 +23,7 @@ interface ProjectDetailsEditorProps {
   subtitle: string;
   translations: Translations;
   languages: string[];
+  websiteUrl: string;
 }
 
 export function ProjectDetailsEditor({
@@ -31,12 +32,15 @@ export function ProjectDetailsEditor({
   subtitle: initialSubtitle,
   translations: initialTranslations,
   languages,
+  websiteUrl: initialWebsiteUrl,
 }: ProjectDetailsEditorProps) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [subtitle, setSubtitle] = useState(initialSubtitle);
   const [translations, setTranslations] =
     useState<Translations>(initialTranslations);
+  const [websiteUrl, setWebsiteUrl] = useState(initialWebsiteUrl);
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [activeLang, setActiveLang] = useState("en");
@@ -44,6 +48,7 @@ export function ProjectDetailsEditor({
   const hasChanges =
     name !== initialName ||
     subtitle !== initialSubtitle ||
+    websiteUrl !== initialWebsiteUrl ||
     JSON.stringify(translations) !== JSON.stringify(initialTranslations);
 
   function updateTranslation(
@@ -59,6 +64,7 @@ export function ProjectDetailsEditor({
 
   async function handleSave() {
     setSaving(true);
+    setError(null);
     // Clean empty translation entries
     const cleanTranslations: Translations = {};
     for (const [lang, t] of Object.entries(translations)) {
@@ -66,12 +72,13 @@ export function ProjectDetailsEditor({
         cleanTranslations[lang] = t;
       }
     }
-    await fetch(`/api/projects/${projectId}/details`, {
+    const res = await fetch(`/api/projects/${projectId}/details`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
         subtitle,
+        website_url: websiteUrl,
         translations:
           Object.keys(cleanTranslations).length > 0
             ? cleanTranslations
@@ -79,6 +86,11 @@ export function ProjectDetailsEditor({
       }),
     });
     setSaving(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      setError(body?.error ?? "Saving failed");
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
     router.refresh();
@@ -172,6 +184,26 @@ export function ProjectDetailsEditor({
               </p>
             </div>
           </>
+        )}
+
+        <div className="space-y-2 border-t pt-4">
+          <Label htmlFor="project-website">Product website</Label>
+          <Input
+            id="project-website"
+            type="url"
+            value={websiteUrl}
+            onChange={(e) => setWebsiteUrl(e.target.value)}
+            placeholder="https://example.com"
+          />
+          <p className="text-xs text-muted-foreground">
+            Linked from every docs page, in all languages. Leave empty for no link.
+          </p>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
         )}
 
         <div className="flex justify-end">

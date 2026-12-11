@@ -121,6 +121,8 @@ exist locally — run it after deleting the files. It confirms before deleting
 - `keywords`: omitting the field preserves existing keywords; `"keywords": []`
   clears them. Max 20 per chapter/article, 40 characters each; `diff` and `push`
   check this before uploading anything.
+- `website_url` (top level, optional): the product website, linked from every docs
+  page. http(s) only. Omitting it keeps the stored value; `""` removes the link.
 - Article slugs are unique across chapters. Moving a slug to another chapter in
   `sync.json` moves the article on push (even if its old chapter is deleted in
   the same push).

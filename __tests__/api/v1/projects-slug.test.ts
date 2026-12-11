@@ -122,4 +122,30 @@ describe("PATCH /api/v1/projects/[slug]", () => {
     );
     expect(res.status).toBe(422);
   });
+
+  const patch = (body: unknown) =>
+    PATCH(
+      makeRequest("http://localhost/api/v1/projects/docs", {
+        method: "PATCH",
+        body,
+        headers: { Authorization: "Bearer rd_key" },
+      }),
+      { params: Promise.resolve({ slug: "docs" }) }
+    );
+
+  it("sets and clears website_url", async () => {
+    supabaseMock.setTable("projects", { data: null, error: null });
+    expect((await patch({ website_url: "https://example.com" })).status).toBe(200);
+    expect(supabaseMock.getChain("projects").update).toHaveBeenLastCalledWith({
+      website_url: "https://example.com",
+    });
+    expect((await patch({ website_url: null })).status).toBe(200);
+    expect(supabaseMock.getChain("projects").update).toHaveBeenLastCalledWith({ website_url: null });
+  });
+
+  it("rejects a javascript: website_url without writing", async () => {
+    supabaseMock.setTable("projects", { data: null, error: null });
+    expect((await patch({ name: "X", website_url: "javascript:alert(1)" })).status).toBe(422);
+    expect(supabaseMock.getChain("projects").update).not.toHaveBeenCalled();
+  });
 });

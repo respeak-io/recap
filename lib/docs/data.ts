@@ -48,6 +48,7 @@ export interface DocsProject {
   subtitle: string | null;
   translations: Translations<{ name?: string; subtitle?: string }>;
   theme: Record<string, unknown> | null;
+  website_url: string | null;
   /** Chapters sorted by `order`. */
   chapters: DocsChapterSummary[];
   /** Locales with at least one published article (including chapterless ones). */
@@ -115,7 +116,7 @@ const fetchDocsProject = unstable_cache(
     const { data, error } = await supabase
       .from("projects")
       .select(
-        'id, name, slug, subtitle, translations, theme, ' +
+        'id, name, slug, subtitle, translations, theme, website_url, ' +
           'chapters(id, title, slug, description, order, "group", translations, ' +
           'articles(id, title, description, slug, language, status, "order")), ' +
           "all_articles:articles(slug, language, status)",
@@ -174,6 +175,7 @@ const fetchDocsProject = unstable_cache(
       subtitle: row.subtitle ?? null,
       translations: row.translations ?? null,
       theme: row.theme ?? null,
+      website_url: row.website_url ?? null,
       chapters,
       locales: [...locales],
       articleLocales,

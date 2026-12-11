@@ -3,6 +3,7 @@ import { validateApiKey, apiError } from "@/lib/api-key-auth";
 import { resolveProject, toSlug } from "@/lib/api-v1-helpers";
 import { markdownToTiptapRaw } from "@/lib/ai/markdown-to-tiptap";
 import { validateKeywords } from "@/lib/keywords";
+import { parseWebsiteUrl } from "@/lib/website-url";
 import { withDocsRevalidation } from "@/lib/docs/cache";
 
 interface SyncChapter {
@@ -70,6 +71,9 @@ async function handlePut(
   const prune = body.prune !== false;
 
   const incomingChapters: SyncChapter[] = body.chapters;
+
+  const website = body.website_url === undefined ? undefined : parseWebsiteUrl(body.website_url);
+  if (website && !website.ok) return apiError(website.error, "VALIDATION_ERROR", 422);
 
   // --- Validation pass: reject the whole payload before writing anything. ---
   // Keyword limits and duplicate slugs used to be checked mid-loop, so a bad
@@ -142,6 +146,7 @@ async function handlePut(
   if (typeof body.name === "string") projectUpdate.name = body.name;
   if (typeof body.subtitle === "string") projectUpdate.subtitle = body.subtitle;
   if (body.translations !== undefined) projectUpdate.translations = body.translations;
+  if (website) projectUpdate.website_url = website.value;
 
   if (Object.keys(projectUpdate).length > 0) {
     const { error } = await db.from("projects").update(projectUpdate).eq("id", project.id);

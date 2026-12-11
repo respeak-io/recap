@@ -81,6 +81,11 @@ export function computeDiff(input: DiffInput): DiffReport {
     diffs.push(`Project subtitle: remote=${q(remote.subtitle)}, local=${q(manifest.subtitle)}`);
   }
 
+  // Omitted means "managed in the dashboard": a push leaves it alone, too.
+  if (manifest.website_url !== undefined && (manifest.website_url ?? "") !== (remote.website_url ?? "")) {
+    diffs.push(`Project website_url: remote=${q(remote.website_url)}, local=${q(manifest.website_url)}`);
+  }
+
   // `?? {}` guards against an explicit null (e.g. a freshly-created project
   // whose `translations` field is null rather than absent).
   const localT = manifest.translations ?? {};

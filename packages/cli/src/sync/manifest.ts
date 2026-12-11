@@ -52,11 +52,19 @@ export const ChapterSchema = z.object({
 });
 export type Chapter = z.infer<typeof ChapterSchema>;
 
+/** Same rule as the app's `lib/website-url.ts`; `null` and `""` clear the link. */
+export const WebsiteUrlSchema = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || (/^https?:\/\/\S+$/i.test(v) && URL.canParse(v)), "must be an http(s) URL")
+  .nullable();
+
 export const SyncManifestSchema = z.object({
   project_slug: z.string(),
   languages: z.array(z.string()).default(["en", "de"]),
   name: z.string().optional(),
   subtitle: z.string().optional(),
+  website_url: WebsiteUrlSchema.optional(),
   translations: z.record(z.string(), ProjectTranslationSchema).optional(),
   chapters: z.array(ChapterSchema),
 });

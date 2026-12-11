@@ -9,6 +9,21 @@ export function getProjectName(
   return project.translations?.[lang]?.name || project.name;
 }
 
+const WEBSITE_LINK_TEXT: Record<string, (name: string) => string> = {
+  en: (name) => `${name} website`,
+  de: (name) => `Zur Website von ${name}`,
+  es: (name) => `Sitio web de ${name}`,
+  fr: (name) => `Site web de ${name}`,
+  pt: (name) => `Site de ${name}`,
+  ja: (name) => `${name}のウェブサイト`,
+  zh: (name) => `${name} 网站`,
+  ko: (name) => `${name} 웹사이트`,
+};
+
+export function websiteLinkText(projectName: string, locale: string): string {
+  return (WEBSITE_LINK_TEXT[locale] ?? WEBSITE_LINK_TEXT.en)(projectName);
+}
+
 /** Chapters and articles in reading order, for the previous/next links. */
 export function buildNavList(
   project: Pick<DocsProject, "chapters" | "articleLocales">,

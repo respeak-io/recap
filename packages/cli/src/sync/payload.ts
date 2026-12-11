@@ -32,6 +32,7 @@ export interface SyncChapterPayload {
 export interface SyncPayload {
   name?: string;
   subtitle?: string;
+  website_url?: string | null;
   translations?: Record<string, { name?: string; subtitle?: string }>;
   /**
    * When false, the server skips its deletion passes — chapters/articles absent
@@ -94,6 +95,7 @@ export async function buildPayload(
   const payload: SyncPayload = { chapters: [] };
   if (manifest.name !== undefined) payload.name = manifest.name;
   if (manifest.subtitle !== undefined) payload.subtitle = manifest.subtitle;
+  if (manifest.website_url !== undefined) payload.website_url = manifest.website_url;
   if (manifest.translations !== undefined) payload.translations = manifest.translations;
 
   const positions = manifestPositions(fullManifest);
