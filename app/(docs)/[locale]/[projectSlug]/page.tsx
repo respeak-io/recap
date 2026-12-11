@@ -7,7 +7,9 @@ import {
   isLocale,
   projectDefaultLocale,
 } from "@/lib/docs-locale";
+import { JsonLd } from "@/components/docs/json-ld";
 import { getDocsProject } from "@/lib/docs/data";
+import { projectJsonLd } from "@/lib/docs/json-ld";
 import { getProjectName } from "@/lib/docs/project";
 
 export async function generateMetadata({
@@ -90,6 +92,7 @@ export default async function DocsIndexPage({
 
   return (
     <div className="max-w-4xl mx-auto px-8 py-12">
+      <JsonLd data={projectJsonLd(project, locale)} />
       {/* Hero */}
       <div className="mb-10">
         <h1 className="text-3xl font-bold tracking-tight mb-2">

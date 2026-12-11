@@ -64,6 +64,7 @@ export interface DocsArticle {
   slug: string;
   language: string;
   video_id: string | null;
+  updated_at: string;
   content_json: Record<string, unknown>;
   chapter: {
     title: string;
@@ -190,7 +191,7 @@ const fetchDocsArticle = unstable_cache(
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("articles")
-      .select("id, title, description, slug, language, video_id, content_json, chapters(title, slug, translations)")
+      .select("id, title, description, slug, language, video_id, updated_at, content_json, chapters(title, slug, translations)")
       .eq("project_id", projectId)
       .eq("slug", slug)
       .eq("language", language)
@@ -211,6 +212,7 @@ const fetchDocsArticle = unstable_cache(
       slug: row.slug,
       language: row.language,
       video_id: row.video_id ?? null,
+      updated_at: row.updated_at,
       content_json: row.content_json ?? { type: "doc", content: [] },
       chapter: ch
         ? {
