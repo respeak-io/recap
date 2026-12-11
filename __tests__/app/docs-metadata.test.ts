@@ -112,4 +112,20 @@ describe("docs page metadata", () => {
     });
     expect(result.title).toEqual({ template: "%s", absolute: "Schwärzwerk" });
   });
+
+  it("uses the translated project name in all titles", async () => {
+    vi.mocked(data.getDocsProject).mockResolvedValue({
+      ...project,
+      name: "Expert Platform",
+      translations: { de: { name: "Expertenplattform" } },
+    } as never);
+    vi.mocked(data.getDocsArticle).mockResolvedValue({ title: "Glossar", description: "" } as never);
+    const start = await layout.generateMetadata({
+      params: Promise.resolve({ locale: "de", projectSlug: "schwaerzwerk" }),
+    });
+    expect(start.title).toEqual({ template: "%s", absolute: "Expertenplattform" });
+    expect((await meta("glossar")).title).toBe("Glossar | Expertenplattform");
+    expect((await meta("basics")).title).toBe("Grundlagen | Expertenplattform");
+    expect((await meta("basics", "en")).title).toBe("Basics | Expert Platform");
+  });
 });

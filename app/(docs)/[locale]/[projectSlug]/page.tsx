@@ -8,6 +8,7 @@ import {
   projectDefaultLocale,
 } from "@/lib/docs-locale";
 import { getDocsProject } from "@/lib/docs/data";
+import { getProjectName } from "@/lib/docs/project";
 
 export async function generateMetadata({
   params,
@@ -54,7 +55,7 @@ export default async function DocsIndexPage({
   }
 
   const projectTranslations = project.translations;
-  const resolvedName = projectTranslations?.[lang]?.name || project.name;
+  const resolvedName = getProjectName(project, lang);
   const resolvedSubtitle = projectTranslations?.[lang]?.subtitle || project.subtitle;
 
   // Filter and sort chapters with published articles in the current language

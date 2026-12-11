@@ -4,40 +4,18 @@ import { Toc } from "@/components/docs/toc";
 import { DocsBreadcrumb } from "@/components/docs/docs-breadcrumb";
 import { AnalyticsTracker } from "@/components/docs/analytics-tracker";
 import { ChapterPage } from "@/components/docs/chapter-page";
-import { PageNav, type NavItem } from "@/components/docs/page-nav";
+import { PageNav } from "@/components/docs/page-nav";
 import { notFound, redirect } from "next/navigation";
 import { ArticleWithVideo } from "./article-with-video";
 import { buildAlternates, projectDefaultLocale } from "@/lib/docs-locale";
 import { getDocsArticle, getDocsChapter, getDocsProject, type DocsProject } from "@/lib/docs/data";
+import { buildNavList, findPrevNext, getProjectName } from "@/lib/docs/project";
 import { resolveDocsVideoUrls } from "@/lib/docs/videos";
 
 /** Language used for embedded-video fallback when a variant is missing. */
 const PROJECT_DEFAULT_LANGUAGE = "en";
 
 type Params = Promise<{ locale: string; projectSlug: string; articleSlug: string }>;
-
-function buildNavList(project: DocsProject, lang: string): NavItem[] {
-  const items: NavItem[] = [];
-  for (const ch of project.chapters) {
-    const title = ch.translations?.[lang]?.title ?? ch.title;
-    const description = ch.translations?.[lang]?.description ?? ch.description ?? undefined;
-    items.push({ title, description, slug: ch.slug });
-    for (const a of ch.articles) {
-      if (a.language !== lang) continue;
-      items.push({ title: a.title, description: a.description ?? undefined, slug: a.slug });
-    }
-  }
-  return items;
-}
-
-function findPrevNext(navList: NavItem[], currentSlug: string) {
-  const idx = navList.findIndex((item) => item.slug === currentSlug);
-  if (idx === -1) return { prev: null, next: null };
-  return {
-    prev: idx > 0 ? navList[idx - 1] : null,
-    next: idx < navList.length - 1 ? navList[idx + 1] : null,
-  };
-}
 
 /**
  * What this slug resolves to in this locale. Article wins over chapter; a
@@ -57,6 +35,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const project = await getDocsProject(projectSlug);
   if (!project) return { title: "Not Found" };
 
+  const projectName = getProjectName(project, lang);
   const target = resolveSlug(project, articleSlug, lang);
 
   // hreflang: the languages this slug is published in; chapters have no
@@ -74,7 +53,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const article = await getDocsArticle(project.id, articleSlug, lang);
     if (article) {
       return {
-        title: `${article.title} | ${project.name}`,
+        title: `${article.title} | ${projectName}`,
         description: article.description || null,
         alternates,
       };
@@ -85,7 +64,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (chapter) {
     const title = chapter.translations?.[lang]?.title ?? chapter.title;
     const description = chapter.translations?.[lang]?.description ?? chapter.description;
-    return { title: `${title} | ${project.name}`, description: description || null, alternates };
+    return { title: `${title} | ${projectName}`, description: description || null, alternates };
   }
 
   return { title: "Not Found" };
@@ -98,7 +77,7 @@ export default async function ArticleOrChapterPage({ params }: { params: Params 
   const project = await getDocsProject(projectSlug);
   if (!project) notFound();
 
-  const resolvedProjectName = project.translations?.[lang]?.name || project.name;
+  const projectName = getProjectName(project, lang);
   const { prev, next } = findPrevNext(buildNavList(project, lang), articleSlug);
   const target = resolveSlug(project, articleSlug, lang);
 
@@ -118,7 +97,7 @@ export default async function ArticleOrChapterPage({ params }: { params: Params 
         <div className="flex gap-8">
           <article className="flex-1 max-w-[720px] mx-auto px-8 py-12 min-w-0">
             <DocsBreadcrumb
-              projectName={resolvedProjectName}
+              projectName={projectName}
               projectSlug={projectSlug}
               locale={locale}
               chapterTitle={article.chapter?.translations?.[lang]?.title ?? article.chapter?.title}
@@ -177,7 +156,7 @@ export default async function ArticleOrChapterPage({ params }: { params: Params 
 
   return (
     <ChapterPage
-      projectName={project.name}
+      projectName={projectName}
       projectSlug={projectSlug}
       locale={locale}
       chapterTitle={chapterTitle}

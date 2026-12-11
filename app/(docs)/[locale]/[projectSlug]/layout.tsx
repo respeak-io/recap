@@ -3,6 +3,7 @@ import { DocsThemeProvider } from "@/components/docs/theme-provider";
 import { resolveTheme } from "@/lib/theme";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getDocsProject } from "@/lib/docs/data";
+import { getProjectName } from "@/lib/docs/project";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -16,7 +17,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string; projectSlug: string }>;
 }): Promise<Metadata> {
-  const { projectSlug } = await params;
+  const { locale, projectSlug } = await params;
   const project = await getDocsProject(projectSlug);
 
   const theme = resolveTheme(project?.theme ?? null);
@@ -26,7 +27,7 @@ export async function generateMetadata({
     title: {
       template: "%s",
       // `absolute`, because the root layout's "%s | Recap" is applied to `default`.
-      absolute: project?.name ?? "Not Found",
+      absolute: project ? getProjectName(project, locale) : "Not Found",
     },
     // Clears the root layout's Recap tagline; pages set their own description.
     description: null,

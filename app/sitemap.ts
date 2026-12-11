@@ -55,13 +55,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Project index — available in every published locale.
     addPage(`/${project.slug}`, available);
 
-    // Chapters render in every locale (via translation fallback).
-    for (const ch of chapters) {
-      addPage(`/${project.slug}/${ch.slug}`, available);
-    }
-
-    // Articles — only the locales the article is actually published in.
+    // One entry per slug: a chapter and an article may share one, and they share
+    // the URL then. Chapters render in every locale (via translation fallback),
+    // articles only in the locales they are published in.
     const localesBySlug = new Map<string, Set<string>>();
+    for (const ch of chapters) {
+      localesBySlug.set(ch.slug, new Set(available));
+    }
     for (const a of allArticles) {
       if (a.status !== "published" || !isLocale(a.language)) continue;
       const set = localesBySlug.get(a.slug) ?? new Set<string>();
