@@ -72,13 +72,20 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   if (target.kind === "article") {
     const article = await getDocsArticle(project.id, articleSlug, lang);
-    if (article) return { title: `${article.title} | ${project.name}`, alternates };
+    if (article) {
+      return {
+        title: `${article.title} | ${project.name}`,
+        description: article.description || null,
+        alternates,
+      };
+    }
   }
 
   const chapter = project.chapters.find((ch) => ch.slug === articleSlug);
   if (chapter) {
     const title = chapter.translations?.[lang]?.title ?? chapter.title;
-    return { title: `${title} | ${project.name}`, alternates };
+    const description = chapter.translations?.[lang]?.description ?? chapter.description;
+    return { title: `${title} | ${project.name}`, description: description || null, alternates };
   }
 
   return { title: "Not Found" };

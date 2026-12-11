@@ -17,10 +17,14 @@ export async function generateMetadata({
   const { locale, projectSlug } = await params;
   const project = await getDocsProject(projectSlug);
 
-  const available = project?.locales ?? [];
-  if (available.length === 0) return {};
+  if (!project) return {};
+
+  const description = project.translations?.[locale]?.subtitle || project.subtitle || null;
+  const available = project.locales;
+  if (available.length === 0) return { description };
 
   return {
+    description,
     alternates: buildAlternates({
       pathWithoutLocale: `/${projectSlug}`,
       available,

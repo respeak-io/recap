@@ -25,8 +25,11 @@ export async function generateMetadata({
   return {
     title: {
       template: "%s",
-      default: project?.name ?? "",
+      // `absolute`, because the root layout's "%s | Recap" is applied to `default`.
+      absolute: project?.name ?? "Not Found",
     },
+    // Clears the root layout's Recap tagline; pages set their own description.
+    description: null,
     ...(faviconUrl ? { icons: { icon: faviconUrl } } : {}),
   };
 }
