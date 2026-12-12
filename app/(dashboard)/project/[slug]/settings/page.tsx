@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getUserOrg } from "@/lib/queries/projects";
 import { BreadcrumbNav } from "@/components/dashboard/breadcrumb-nav";
 import { ProjectDetailsEditor } from "@/components/dashboard/project-details-editor";
 import { ThemeEditor } from "@/components/dashboard/theme-editor";
@@ -11,12 +12,14 @@ export default async function SettingsPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const [supabase, orgId] = await Promise.all([createClient(), getUserOrg()]);
+  if (!orgId) notFound();
 
   const { data: project } = await supabase
     .from("projects")
     .select("id, name, slug, subtitle, translations, theme, website_url, chapters(articles(language, status))")
     .eq("slug", slug)
+    .eq("org_id", orgId)
     .single();
 
   if (!project) notFound();
