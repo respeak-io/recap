@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getUserOrg } from "@/lib/queries/projects";
 import { notFound } from "next/navigation";
 import { EditorPageClient } from "./editor-page-client";
 
@@ -11,7 +12,10 @@ export default async function ArticleEditPage({
 }) {
   const { slug, articleSlug } = await params;
   const { lang = "en" } = await searchParams;
-  const supabase = await createClient();
+  // getUserOrg() is memoised: the project layout already resolved it. Slugs are
+  // unique per org only, so scope the lookups to the active org.
+  const [supabase, orgId] = await Promise.all([createClient(), getUserOrg()]);
+  if (!orgId) notFound();
 
   // Article and its sibling language versions in parallel (siblings are looked
   // up through the project slug so they don't wait for the article's project_id).
@@ -20,13 +24,15 @@ export default async function ArticleEditPage({
       .from("articles")
       .select("*, keywords, projects!inner(*), videos(*)")
       .eq("projects.slug", slug)
+      .eq("projects.org_id", orgId)
       .eq("slug", articleSlug)
       .eq("language", lang)
       .single(),
     supabase
       .from("articles")
-      .select("id, language, status, projects!inner(slug)")
+      .select("id, language, status, projects!inner(slug, org_id)")
       .eq("projects.slug", slug)
+      .eq("projects.org_id", orgId)
       .eq("slug", articleSlug),
   ]);
 

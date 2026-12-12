@@ -17,6 +17,7 @@ vi.mock("@/lib/api-key-auth", () => ({
 }));
 
 const { GET, POST } = await import("@/app/api/api-keys/route");
+const { getUserOrg } = await import("@/lib/queries/projects");
 const { PATCH } = await import("@/app/api/api-keys/[id]/route");
 
 describe("GET /api/api-keys", () => {
@@ -158,5 +159,25 @@ describe("PATCH /api/api-keys/[id] (revoke)", () => {
     );
     const json = await res.json();
     expect(json).toEqual({ success: true });
+  });
+});
+
+describe("API keys without an organization", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getUserOrg).mockResolvedValueOnce(undefined);
+  });
+
+  it("GET returns an empty list", async () => {
+    const res = await GET();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+    expect(supabaseMock.getChain("api_keys").eq).not.toHaveBeenCalled();
+  });
+
+  it("POST refuses to create a key", async () => {
+    const res = await POST(makeRequest("http://x/api/api-keys", { method: "POST", body: { name: "CI" } }));
+    expect(res.status).toBe(400);
+    expect(supabaseMock.getChain("api_keys").insert).not.toHaveBeenCalled();
   });
 });
