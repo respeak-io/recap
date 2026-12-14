@@ -29,6 +29,9 @@ export const RATE_LIMITS = {
   /** Search-as-you-type fires roughly one request per pause in typing. */
   searchPerMinute: { limit: 60, windowMs: 60_000 },
   analyticsPerMinute: { limit: 120, windowMs: 60_000 },
+  /** Signed-in actions that check a password or look up accounts by e-mail. */
+  passwordChangePerQuarterHour: { limit: 5, windowMs: 15 * 60_000 },
+  addMemberPerHour: { limit: 30, windowMs: 60 * 60_000 },
 } as const satisfies Record<string, RateLimit>;
 
 /**

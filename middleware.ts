@@ -41,7 +41,10 @@ async function fetchProjectLocales(
         .select("articles(language, status)")
         .eq("slug", projectSlug)
         .eq("is_public", true)
-        .single()
+        // Slugs are unique per org only: same pick as lib/docs/data.ts.
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle()
         .then((r) => r.data),
       new Promise<null>((resolve) =>
         setTimeout(() => resolve(null), LOCALE_QUERY_TIMEOUT_MS),

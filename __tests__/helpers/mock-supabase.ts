@@ -19,6 +19,8 @@ export interface MockChain {
   order: MockFn;
   limit: MockFn;
   single: MockFn;
+  maybeSingle: MockFn;
+  upsert: MockFn;
   textSearch: MockFn;
   then: MockFn;
   // Terminal result – set via `resolves()` / `rejects()`
@@ -42,6 +44,8 @@ function createChain(result?: { data?: unknown; error?: unknown }): MockChain {
   chain.order = vi.fn(self);
   chain.limit = vi.fn(self);
   chain.single = vi.fn(self);
+  chain.maybeSingle = vi.fn(self);
+  chain.upsert = vi.fn(self);
   chain.textSearch = vi.fn(self);
   // Make chain thenable so `await` resolves to `{ data, error }`
   chain.then = vi.fn((resolve: (v: unknown) => void) => resolve(r));

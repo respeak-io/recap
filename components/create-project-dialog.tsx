@@ -17,7 +17,7 @@ import {
 import slugify from "slugify";
 import { isReservedDocsSlug } from "@/lib/docs-locale";
 
-export function CreateProjectDialog() {
+export function CreateProjectDialog({ orgId }: { orgId: string | null }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -44,19 +44,7 @@ export function CreateProjectDialog() {
       return;
     }
 
-    // Get user's org
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: membership } = await supabase
-      .from("organization_members")
-      .select("org_id")
-      .eq("user_id", user.id)
-      .single();
-
-    if (!membership) {
+    if (!orgId) {
       setError("No organization found");
       setLoading(false);
       return;
@@ -64,7 +52,7 @@ export function CreateProjectDialog() {
 
     const { error: insertError } = await supabase
       .from("projects")
-      .insert({ org_id: membership.org_id, name, slug });
+      .insert({ org_id: orgId, name, slug });
 
     if (insertError) {
       setError(insertError.message);

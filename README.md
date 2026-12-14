@@ -135,6 +135,7 @@ Some things only have YouTube videos for docs. Recap fixes that:
 - **Analytics** — Page views, top articles, language breakdowns, search query tracking
 - **llms.txt** — Auto-generated machine-readable docs for AI coding tools: `/llms.txt` lists all public projects, `/<locale>/<project>/llms.txt` and `llms-full.txt` cover one project
 - **Search engines** — Sitemap with `lastmod` and hreflang, and structured data (JSON-LD) on every docs page
+- **Organizations and members** — Switch between organizations in the sidebar; owners rename the organization and add, promote or remove members under **Organization**. Recap admins can create an account for a new address with a temporary password (no e-mail is sent); the new member is asked to set their own under **Account**
 
 ### Tech Stack
 
@@ -163,6 +164,10 @@ See the full setup guide in the repo.
 ### Public docs caching
 
 Public docs pages read their data through `lib/docs/data.ts`, which caches it in the Next.js data cache (anonymous client, tag `docs`, refreshed after at most 5 minutes). Every write that changes what readers see must purge that cache: wrap the route handler with `withDocsRevalidation()` or call `revalidateDocs()` from `lib/docs/cache.ts`. Signed video URLs are never cached.
+
+### Organizations and accounts
+
+A user can belong to several organizations; the dashboard works in the active one (cookie `recap-active-org`, resolved by `getActiveMembership()` in `lib/queries/projects.ts`). Project slugs are unique per organization only, so dashboard lookups by slug filter on the active org. Owners add members at `/dashboard/organization`: an existing account just joins. For a new address a Recap admin (`app_metadata.recap_admin = true`) creates the account through an `org_invites` row that the `handle_new_user` trigger turns into a membership instead of a personal organization. Signup and GitHub login still create a personal organization. See [`docs/plans/2026-12-12-org-members.md`](docs/plans/2026-12-12-org-members.md).
 
 ### AI models and search costs
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Upload, Settings, Globe, BarChart3, Key, ImageIcon } from "lucide-react";
+import { LayoutDashboard, FileText, Upload, Settings, Globe, BarChart3, Key, ImageIcon, Users } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ProjectSwitcher } from "./project-switcher";
 import { UserNav } from "./user-nav";
+import { OrgSwitcher, type OrgOption } from "./org-switcher";
 
 interface Project {
   id: string;
@@ -28,9 +29,11 @@ interface Project {
 interface AppSidebarProps {
   projects: Project[];
   userEmail: string;
+  orgs: OrgOption[];
+  activeOrgId: string | null;
 }
 
-export function AppSidebar({ projects, userEmail }: AppSidebarProps) {
+export function AppSidebar({ projects, userEmail, orgs, activeOrgId }: AppSidebarProps) {
   const pathname = usePathname();
   const projectSlugMatch = pathname.match(/^\/project\/([^/]+)/);
   const currentProjectSlug = projectSlugMatch?.[1];
@@ -79,6 +82,7 @@ export function AppSidebar({ projects, userEmail }: AppSidebarProps) {
   return (
     <Sidebar>
       <SidebarHeader>
+        <OrgSwitcher orgs={orgs} activeOrgId={activeOrgId} />
         <ProjectSwitcher projects={projects} />
       </SidebarHeader>
 
@@ -127,6 +131,14 @@ export function AppSidebar({ projects, userEmail }: AppSidebarProps) {
                     <Link href="/dashboard/api-keys">
                       <Key className="size-4" />
                       <span>API Keys</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={pathname === "/dashboard/organization"}>
+                    <Link href="/dashboard/organization">
+                      <Users className="size-4" />
+                      <span>Organization</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
