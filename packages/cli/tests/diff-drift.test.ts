@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,7 +19,7 @@ interface StoredChapter {
 let dir: string;
 let chapters: StoredChapter[];
 let failing: Set<string>;
-const IMAGE = { id: "i1", filename: "a.png", url: "https://cdn.example/assets/a.png" };
+const IMAGE = { id: "i1", filename: "a.png", url: "https://cdn.example/assets/a.png", sha256: createHash("sha256").update("x").digest("hex") };
 
 function store(body: SyncPayload) {
   chapters = body.chapters.map((c) => ({

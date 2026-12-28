@@ -7,6 +7,7 @@ import {
   ALLOWED_IMAGE_TYPES,
   VIDEO_MIME_TO_EXT,
 } from "@/lib/constants";
+import { sha256Hex } from "@/lib/services/image-hash";
 
 export interface UploadResult {
   id: string;
@@ -100,6 +101,7 @@ export async function uploadImage(
       storage_path: storagePath,
       filename: file.name,
       size_bytes: file.size,
+      sha256: await sha256Hex(file),
     })
     .select("id")
     .single();

@@ -31,7 +31,7 @@ async function handlePatch(
     .update(updates)
     .eq("id", imageId)
     .eq("project_id", project.id)
-    .select("id, storage_path, filename, alt_text, width, height, created_at")
+    .select("id, storage_path, filename, alt_text, width, height, sha256, created_at")
     .single();
 
   if (error) return apiError(error.message, "INTERNAL", 500);
@@ -46,6 +46,7 @@ async function handlePatch(
     alt_text: data.alt_text,
     width: data.width,
     height: data.height,
+    sha256: data.sha256,
     created_at: data.created_at,
   });
 }

@@ -340,7 +340,7 @@ program
           (stats.articles.unchanged !== undefined ? ` (${stats.articles.unchanged} unchanged)` : "")
       );
       console.log(
-        `  images:   +${media.uploaded} uploaded, ${media.reused} unchanged, -${media.deleted} deleted`
+        `  images:   +${media.uploaded} uploaded, ~${media.replaced} replaced, ${media.reused} unchanged, -${media.deleted} deleted`
       );
       if (opts.only?.length) {
         console.log(`  scope:    ${opts.only.join(", ")} (additive — nothing deleted)`);

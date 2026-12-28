@@ -41,7 +41,9 @@ Reports, with the file path where there is one:
   language, link targets, bold/italic, heading levels, callout types, images
 - changed chapter bodies (`_index.md`)
 - a different **order** of chapters or articles
-- unresolved cross-links, media differences, project metadata
+- images that are missing on either side, or have new content under the same
+  name (`Image 'x.png' — content differs`)
+- unresolved cross-links, project metadata
 
 A clean repo prints **"Local and remote are IN SYNC."** — trust it as a pre-push gate.
 
@@ -56,8 +58,9 @@ npx @respeak/recap push ./docs
 
 ⚠️ **`push` is declarative by default: any chapter or article NOT in `sync.json`,
 and any remote image no longer in local `media/`, is DELETED on the server.** Always `diff` first and read what would be removed.
-`push --dry-run` is identical to `diff`. Push prints a summary including an
-`images:` line so you can confirm media uploaded.
+`push --dry-run` is identical to `diff`. Push prints a summary; check its
+`images:` line after changing media, e.g.
+`images:   +0 uploaded, ~4 replaced, 136 unchanged, -0 deleted`.
 
 ⚠️ **`push` publishes the files on disk, not a commit.** Uncommitted edits in the
 docs folder go live too, including another person's or session's. Run
@@ -126,8 +129,14 @@ exist locally — run it after deleting the files. It confirms before deleting
 - Article slugs are unique across chapters. Moving a slug to another chapter in
   `sync.json` moves the article on push (even if its old chapter is deleted in
   the same push).
+- Replacing an image: overwrite the file in `media/` and push. **Keep the
+  filename**; no `-v2` suffix and no Markdown edits needed. Images are compared
+  by content, a changed one is uploaded under a new URL (so no cache serves the
+  old one), and the pushed articles point to it. With `--only`, articles you did
+  not send keep showing the old version until they are pushed; `diff` reports them.
 - Media cleanup: a full `push` deletes remote images that are no longer in
-  `media/` (kept if their URL still appears in the content). `--only` and
+  `media/`, and old versions of replaced ones (both are kept if their URL still
+  appears in the content). `--only` and
   `--no-prune` never delete media; neither does a docs folder without `media/`.
 - Each language is a separate article entry sharing one `slug`. Sending only
   `en` entries will delete the other languages.
