@@ -370,10 +370,14 @@ GET /api/v1/projects/:slug/media/images
 ```json
 {
   "images": [
-    { "id": "uuid", "url": "https://...", "filename": "photo.png", "alt_text": "A photo", "width": 800, "height": 600, "created_at": "2026-04-03T12:00:00Z" }
+    { "id": "uuid", "url": "https://...", "filename": "photo.png", "alt_text": "A photo", "width": 800, "height": 600, "sha256": "9f86d08…", "created_at": "2026-04-03T12:00:00Z" }
   ]
 }
 ```
+
+Newest first. Several images can share a `filename`; every upload gets its own URL.
+
+`sha256` is the lowercase hex hash of the stored file. Images uploaded before the hash was recorded are hashed the first time they are listed, which makes that one request slower. It is `null` if the file could not be read, or did not fit in that request's time limit (the next request continues).
 
 ### Update Image
 

@@ -20,6 +20,10 @@ export interface DiffInput {
   remoteImages: string[] | null;
   /** null when there is no local `media/` folder (push then leaves remote media alone). */
   localImages: string[] | null;
+  /** Local images whose content matches no remote version of the same name. */
+  changedImages?: string[];
+  /** filename -> number of older or duplicate remote versions next to the current one. */
+  outdatedImages?: Map<string, number>;
   /**
    * key `${slug}:${lang}` -> local `content_text`, rendered with the SAME
    * markdown->Tiptap converter the server uses. A truly-synced article is
@@ -310,6 +314,12 @@ export function computeDiff(input: DiffInput): DiffReport {
     const localSet = new Set(localImages ?? []);
     for (const f of sorted(localSet).filter((x) => !remoteSet.has(x))) {
       diffs.push(`Image '${f}' — local but not on remote`);
+    }
+    for (const f of sorted(input.changedImages ?? [])) {
+      diffs.push(`Image '${f}' — content differs`);
+    }
+    for (const [f, n] of [...(input.outdatedImages ?? [])].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      diffs.push(`Image '${f}' — ${n} older or duplicate version(s) on remote (a full push deletes them)`);
     }
     for (const f of sorted(remoteSet).filter((x) => !localSet.has(x))) {
       if (localImages === null) {

@@ -34,8 +34,13 @@ npx @respeak/recap push ./05_end_user_docs --api-key rd_xxx
    keywords stay within the server limits (20 per chapter/article, 40 chars
    each), and article slugs are unique across chapters (error → abort, before
    anything is uploaded); orphan `.md` files are reported as warnings.
-2. **Upload media** in `media/` (images): new files are uploaded, existing ones
-   reused, and image width/height set from the file header. Local `media/<file>`
+2. **Upload media** in `media/` (images): files are matched to the remote by name
+   and content (sha256). New files are uploaded, unchanged ones reused, and
+   changed ones uploaded again under a new URL, keeping the alt text set in the
+   dashboard. The server sends the hashes; an image without one (older server,
+   unreadable file) is downloaded and hashed by the client. If that fails too, the
+   image is left alone with a warning. Image width/height are set from the file
+   header. Local `media/<file>`
    references in markdown are rewritten to the returned URLs.
 3. **Process each markdown file**: strip the leading H1 (the title comes from the
    manifest), **rewrite relative `.md` cross-links to public slug URLs**
@@ -47,11 +52,13 @@ npx @respeak/recap push ./05_end_user_docs --api-key rd_xxx
    whole payload is validated before any write, and a failed write aborts the
    sync with an error. Omitting `keywords` preserves them; `[]` clears them.
 5. **Clean up media** (full push only): remote images no longer in local
-   `media/` are deleted, unless their URL still appears in the pushed content.
+   `media/`, and old versions of changed ones, are deleted, unless their URL still
+   appears in the pushed content or in a chapter body that only exists remotely.
    Skipped with `--only` / `--no-prune`, and when there is no `media/` folder.
 
 `diff` reports the same picture without mutating: structural drift, per-article
-content changes, unresolved cross-links, media present on only one side, and
+content changes, unresolved cross-links, images that are missing on either side
+or have different content, and
 project-metadata differences. Content is compared by rendering each local file
 through the **same** markdown→Tiptap converter the server uses (`@respeak/recap/markdown`),
 so an unedited article is byte-identical to the published `content_text` and

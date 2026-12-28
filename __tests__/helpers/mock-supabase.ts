@@ -57,6 +57,8 @@ export interface MockStorageBucket {
   remove: MockFn;
   createSignedUploadUrl: MockFn;
   upload: MockFn;
+  download: MockFn;
+  getPublicUrl: MockFn;
 }
 
 export interface MockSupabase {
@@ -102,6 +104,8 @@ export function mockSupabase() {
           .fn()
           .mockResolvedValue({ data: { signedUrl: "https://mock-url.com/upload" }, error: null }),
         upload: vi.fn().mockResolvedValue({ data: { path: "mock-path" }, error: null }),
+        download: vi.fn().mockResolvedValue({ data: new Blob(["mock"]), error: null }),
+        getPublicUrl: vi.fn((path: string) => ({ data: { publicUrl: `https://cdn.test/${path}` } })),
       });
     }
     return buckets.get(bucket)!;

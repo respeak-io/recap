@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,6 +13,8 @@ interface Call {
   body?: unknown;
 }
 
+const CONTENT = "not-really-a-png";
+const CONTENT_SHA = createHash("sha256").update(CONTENT).digest("hex");
 const REF_URL = "https://cdn.example/assets/ref.png";
 
 function fakeApi(remoteImages: { id: string; filename: string; url: string }[]) {
@@ -29,13 +32,14 @@ function fakeApi(remoteImages: { id: string; filename: string; url: string }[]) 
 
     if (method === "GET" && p === "/media/images") {
       return json({
-        images: remoteImages.map((img) => ({ ...img, alt_text: null, width: 10, height: 10, created_at: "" })),
+        images: remoteImages.map((img) => ({ ...img, sha256: CONTENT_SHA, alt_text: null, width: 10, height: 10, created_at: "" })),
       });
     }
     if (method === "POST" && p === "/media/images") {
       return json({ imageId: "new-id", url: "https://cdn.example/assets/new.png", filename: "new.png" }, 201);
     }
     if (method === "PATCH" && p.startsWith("/media/images/")) return json({});
+    if (method === "GET" && p === "/chapters/c") return json({ slug: "c", content_json: null });
     if (method === "PUT" && p === "/sync") {
       return json({
         chapters: { created: 0, updated: 1, deleted: 0 },
@@ -59,7 +63,7 @@ function writeDocs(opts: { media?: string[]; keywords?: number } = {}) {
   writeFileSync(path.join(dir, "en/art.md"), `# Art\n\nText.\n\n![ref](${REF_URL})\n`);
   if (opts.media) {
     mkdirSync(path.join(dir, "media"));
-    for (const f of opts.media) writeFileSync(path.join(dir, "media", f), "not-really-a-png");
+    for (const f of opts.media) writeFileSync(path.join(dir, "media", f), CONTENT);
   }
   writeFileSync(
     path.join(dir, "sync.json"),
@@ -107,7 +111,7 @@ describe("push media cleanup", () => {
     const del = api.calls.filter((c) => c.path === "/media/images/batch-delete");
     expect(del).toHaveLength(1);
     expect(del[0].body).toEqual({ ids: ["id-old"] });
-    expect(media).toEqual({ uploaded: 0, reused: 1, deleted: 1 });
+    expect(media).toEqual({ uploaded: 0, replaced: 0, reused: 1, deleted: 1 });
     // ref.png is not in media/ but the content still points at it.
     expect(warnings.some((w) => w.includes("Kept remote image 'ref.png'"))).toBe(true);
     // Cleanup happens only after the sync went through.

@@ -5,6 +5,7 @@ import {
   validateImageFile,
   uploadImage,
 } from "@/lib/services/upload";
+import { backfillImageHashes } from "@/lib/services/image-hash";
 
 interface UploadError {
   filename: string;
@@ -82,13 +83,13 @@ export async function GET(
 
   const { data, error } = await db
     .from("images")
-    .select("id, storage_path, filename, alt_text, width, height, created_at")
+    .select("id, storage_path, filename, alt_text, width, height, sha256, created_at")
     .eq("project_id", project.id)
     .order("created_at", { ascending: false });
 
   if (error) return apiError(error.message, "INTERNAL", 500);
 
-  const images = (data ?? []).map((img) => {
+  const images = (await backfillImageHashes(db, data ?? [])).map((img) => {
     const { data: urlData } = db.storage.from("assets").getPublicUrl(img.storage_path);
     return {
       id: img.id,
@@ -97,6 +98,7 @@ export async function GET(
       alt_text: img.alt_text,
       width: img.width,
       height: img.height,
+      sha256: img.sha256,
       created_at: img.created_at,
     };
   });

@@ -10,6 +10,8 @@ export interface RecapImage {
   alt_text: string | null;
   width: number | null;
   height: number | null;
+  /** Null when the server could not hash the file; missing on servers older than 2026-12-28. */
+  sha256?: string | null;
   created_at: string;
 }
 
@@ -120,6 +122,13 @@ export class RecapClient {
 
   listImages(slug: string): Promise<{ images: RecapImage[] }> {
     return this.request<{ images: RecapImage[] }>("GET", `/projects/${slug}/media/images`);
+  }
+
+  /** The stored file itself, from its public URL (no API key sent). */
+  async downloadImage(url: string): Promise<Buffer> {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} on GET ${url}`);
+    return Buffer.from(await res.arrayBuffer());
   }
 
   patchImage(
